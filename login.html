@@ -9,60 +9,162 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="AuraScript Provider Portal">
+    <meta name="description" content="Sign in to the AuraScript Clinical E-Prescription Workstation.">
+    <link rel="manifest" href="manifest.json">
     <title>AuraScript | Practitioner Sign In</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
-<body>
+<body class="login-body">
 
-    <div class="auth-wrapper">
-        <main class="auth-card">
+    <div class="auth-viewport">
 
-            <!-- Card Header -->
-            <div class="auth-header">
-                <div class="auth-brand-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="12" y1="5" x2="12" y2="19"></line>
-                        <line x1="5" y1="12" x2="19" y2="12"></line>
-                    </svg>
+        <!-- ── Left Full-Height Clinical Brand & Context Panel ───── -->
+        <aside class="auth-showcase" aria-label="AuraScript Clinical Platform Overview">
+            <div class="showcase-top">
+                <div class="showcase-brand">
+                    <div class="showcase-brand-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6V3z"/>
+                        </svg>
+                    </div>
+                    <div class="showcase-brand-text">
+                        <span class="showcase-brand-name">
+                            AuraScript
+                            <span class="showcase-rx-badge">Rx</span>
+                        </span>
+                        <span class="showcase-brand-sub">Clinical E-Prescribing Workstation</span>
+                    </div>
                 </div>
-                <h1 class="auth-title">AuraScript Provider Portal</h1>
-                <p class="auth-subtitle">Verify your practitioner identity to issue encrypted digital prescriptions</p>
             </div>
 
-            <!-- Card Body -->
-            <div class="auth-body">
+            <div class="showcase-hero">
+                <div class="showcase-eyebrow">
+                    <span class="showcase-dot" aria-hidden="true"></span>
+                    Zero-Knowledge Prescription Handoff
+                </div>
+                <h2 class="showcase-headline">Issue encrypted prescriptions in seconds.</h2>
+                <p class="showcase-copy">
+                    Built for modern outpatient care. Author verified medication orders with formulary autocomplete, encrypt payloads locally in the browser, and generate scannable PharmaLink QR vouchers instantly.
+                </p>
 
-                <!-- Fast Demo Profiles for Clinical Testing -->
-                <div class="demo-physicians-section">
-                    <div class="demo-title">
-                        <span>Quick Clinical Select (Demo)</span>
-                        <span>1-Click</span>
+                <div class="showcase-pillars">
+                    <div class="pillar-item">
+                        <div class="pillar-icon" aria-hidden="true">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <strong>Client-Side AES-256</strong>
+                            <span>Patient &amp; order data encrypted before leaving your workstation</span>
+                        </div>
                     </div>
-                    <div class="demo-chips">
-                        <button type="button" class="demo-chip-btn" id="demoPriya">
-                            <strong>Dr. Priya Nair, MD</strong>
-                            <span class="demo-chip-role">City Care Medical · Cardiology</span>
-                        </button>
-                        <button type="button" class="demo-chip-btn" id="demoMarcus">
-                            <strong>Dr. Marcus Vance, MD</strong>
-                            <span class="demo-chip-role">St. Jude Regional · Internal Med</span>
-                        </button>
-                        <button type="button" class="demo-chip-btn" id="demoElena">
-                            <strong>Dr. Elena Rostova, MD</strong>
-                            <span class="demo-chip-role">Metro Health · Pediatrics</span>
-                        </button>
+                    <div class="pillar-item">
+                        <div class="pillar-icon" aria-hidden="true">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="3" width="7" height="7"></rect>
+                                <rect x="14" y="3" width="7" height="7"></rect>
+                                <rect x="3" y="14" width="7" height="7"></rect>
+                                <rect x="14" y="14" width="7" height="7"></rect>
+                            </svg>
+                        </div>
+                        <div>
+                            <strong>Instant QR &amp; 5-Char OTP</strong>
+                            <span>Downloadable dispensing card ready for any PharmaLink pharmacy</span>
+                        </div>
+                    </div>
+                    <div class="pillar-item">
+                        <div class="pillar-icon" aria-hidden="true">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                            </svg>
+                        </div>
+                        <div>
+                            <strong>Offline-Resilient Fallback</strong>
+                            <span>Seamless local caching when clinic connectivity fluctuates</span>
+                        </div>
                     </div>
                 </div>
+            </div>
+
+            <div class="showcase-footer">
+                <span>HIPAA / PharmaLink Interop v2.4</span>
+                <span>&copy; 2026 AuraScript</span>
+            </div>
+        </aside>
+
+        <!-- ── Right Full-Height Authentication Workspace ────────── -->
+        <main class="auth-workspace">
+
+            <div class="workspace-topbar">
+                <!-- Active Session Banner (shown only if a profile already exists) -->
+                <div class="auth-return-banner" id="activeSessionBanner" hidden>
+                    <div class="auth-return-info">
+                        <span class="auth-return-label">Active session</span>
+                        <strong id="activeSessionName">Practitioner</strong>
+                    </div>
+                    <div class="auth-return-actions">
+                        <a href="index.html" class="auth-return-link">Resume &rarr;</a>
+                        <button type="button" class="auth-signout-btn" id="btnClearProfile" title="Clear saved profile">Sign Out</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="workspace-center">
+                <header class="workspace-header">
+                    <h1 class="auth-title">Practitioner Sign In</h1>
+                    <p class="auth-subtitle">Select a clinical profile or enter your practice credentials to launch the prescribing workstation.</p>
+                </header>
+
+                <!-- Fast Demo Profiles for Clinical Testing -->
+                <section class="demo-physicians-section" aria-label="Quick Clinical Select">
+                    <div class="demo-title">
+                        <span>Quick Clinical Select (Demo)</span>
+                        <span class="demo-tag">1-Click</span>
+                    </div>
+                    <div class="demo-chips">
+                        <button type="button" class="demo-chip-btn" id="demoPriya" data-doctor="Dr. Priya Nair, MD" data-clinic="City Care Medical · Cardiology">
+                            <span class="demo-chip-main">
+                                <strong>Dr. Priya Nair, MD</strong>
+                                <span class="demo-chip-role">City Care Medical · Cardiology</span>
+                            </span>
+                            <svg class="demo-chip-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                        </button>
+                        <button type="button" class="demo-chip-btn" id="demoMarcus" data-doctor="Dr. Marcus Vance, MD" data-clinic="St. Jude Regional · Internal Medicine">
+                            <span class="demo-chip-main">
+                                <strong>Dr. Marcus Vance, MD</strong>
+                                <span class="demo-chip-role">St. Jude Regional · Internal Med</span>
+                            </span>
+                            <svg class="demo-chip-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                        </button>
+                        <button type="button" class="demo-chip-btn" id="demoElena" data-doctor="Dr. Elena Rostova, MD" data-clinic="Metro Health Network · Pediatrics">
+                            <span class="demo-chip-main">
+                                <strong>Dr. Elena Rostova, MD</strong>
+                                <span class="demo-chip-role">Metro Health · Pediatrics</span>
+                            </span>
+                            <svg class="demo-chip-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                        </button>
+                    </div>
+                </section>
 
                 <div class="auth-divider">
-                    <span>Or Enter Credentials</span>
+                    <span>Or Enter Practice Credentials</span>
                 </div>
 
                 <!-- Physician Login / Identity Setup Form -->
-                <form class="auth-form" id="loginForm" autocomplete="on">
+                <form class="auth-form" id="loginForm" autocomplete="on" novalidate>
                     <div class="auth-field">
-                        <label class="auth-label" for="loginEmail">Practitioner Name or Clinical Email</label>
+                        <label class="auth-label" for="loginEmail">
+                            <span>Practitioner Name or Clinical Email <span class="req" aria-hidden="true">*</span></span>
+                        </label>
                         <input
                             type="text"
                             id="loginEmail"
@@ -74,51 +176,60 @@
                     </div>
 
                     <div class="auth-field">
-                        <label class="auth-label" for="loginClinic">Clinic / Facility Name</label>
+                        <label class="auth-label" for="loginClinic">
+                            <span>Clinic / Facility Name <span class="req" aria-hidden="true">*</span></span>
+                        </label>
                         <input
                             type="text"
                             id="loginClinic"
                             name="clinic"
                             placeholder="e.g. City Care Medical Center"
-                            value="City Care Medical Center"
+                            autocomplete="organization"
                             required
                         >
                     </div>
 
                     <div class="auth-field">
-                        <label class="auth-label" for="loginPassword">License No. / Access PIN</label>
+                        <label class="auth-label" for="loginPassword">
+                            <span>License No. / Access PIN</span>
+                            <span class="opt">Optional</span>
+                        </label>
                         <input
                             type="password"
                             id="loginPassword"
                             name="password"
-                            placeholder="••••••••"
+                            placeholder="Optional local workstation PIN"
                             autocomplete="current-password"
-                            required
                         >
                     </div>
 
                     <button type="submit" class="auth-submit-btn" id="btnSubmit">
-                        Authenticate &amp; Open Prescription Station
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+                            <polyline points="10 17 15 12 10 7"></polyline>
+                            <line x1="15" y1="12" x2="3" y2="12"></line>
+                        </svg>
+                        Authenticate &amp; Open Workstation
                     </button>
                 </form>
-
-                <!-- Institutional Compliance Footer -->
-                <div class="auth-compliance-footer">
-                    <span class="auth-compliance-item">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                        </svg>
-                        AES-256 Local Encrypted
-                    </span>
-                    <span class="auth-compliance-item">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="20 6 9 17 4 12"></polyline>
-                        </svg>
-                        PharmaLink Ready
-                    </span>
-                </div>
-
             </div>
+
+            <!-- Institutional Compliance Footer -->
+            <footer class="auth-compliance-footer">
+                <span class="auth-compliance-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    </svg>
+                    AES-256 Local Encrypted
+                </span>
+                <span class="auth-compliance-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    PharmaLink Ready
+                </span>
+            </footer>
+
         </main>
     </div>
 
@@ -128,15 +239,30 @@
     <script>
         function showToast(message, type = 'info') {
             const region = document.getElementById('toastRegion');
+            if (!region) return;
+
             const toast = document.createElement('div');
             toast.className = `toast toast--${type}`;
-            toast.textContent = message;
+
+            let iconSvg = '';
+            if (type === 'success') {
+                iconSvg = '<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+            } else if (type === 'error') {
+                iconSvg = '<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>';
+            } else {
+                iconSvg = '<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>';
+            }
+
+            toast.innerHTML = iconSvg;
+            const label = document.createElement('span');
+            label.textContent = message;
+            toast.appendChild(label);
             region.appendChild(toast);
 
             setTimeout(() => {
                 toast.classList.add('is-leaving');
                 toast.addEventListener('animationend', () => toast.remove(), { once: true });
-            }, 2500);
+            }, 2600);
         }
 
         function completeLogin(doctorName, clinicName) {
@@ -145,27 +271,44 @@
                 clinicName: clinicName || 'City Care Medical Center'
             };
             localStorage.setItem('aura_doctor_profile', JSON.stringify(profile));
-            showToast('Practitioner authenticated. Loading workstation...', 'success');
+            showToast('Practitioner verified. Opening workstation...', 'success');
             setTimeout(() => {
                 window.location.href = 'index.html';
             }, 300);
         }
 
+        const emailEl = document.getElementById('loginEmail');
+        const clinicEl = document.getElementById('loginClinic');
+
+        [emailEl, clinicEl].forEach(el => {
+            if (!el) return;
+            el.addEventListener('input', () => el.classList.remove('invalid'));
+        });
+
         // Email / Name Form Submit
         document.getElementById('loginForm').addEventListener('submit', (e) => {
             e.preventDefault();
-            const emailInput = document.getElementById('loginEmail').value.trim();
-            const clinicInput = document.getElementById('loginClinic').value.trim() || 'City Care Medical Center';
+            const emailInput = emailEl.value.trim();
+            const clinicInput = clinicEl.value.trim();
 
             if (!emailInput) {
+                emailEl.classList.add('invalid');
+                emailEl.focus();
                 showToast('Please enter your practitioner name or email.', 'error');
+                return;
+            }
+
+            if (!clinicInput) {
+                clinicEl.classList.add('invalid');
+                clinicEl.focus();
+                showToast('Please enter your clinic or facility name.', 'error');
                 return;
             }
 
             let displayName = emailInput;
             if (emailInput.includes('@')) {
                 const username = emailInput.split('@')[0];
-                const cleanName = username.replace(/[._]/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                const cleanName = username.replace(/[._-]+/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
                 displayName = cleanName.toLowerCase().startsWith('dr') ? cleanName : `Dr. ${cleanName}, MD`;
             } else if (!displayName.toLowerCase().startsWith('dr')) {
                 displayName = `Dr. ${displayName}`;
@@ -175,33 +318,52 @@
         });
 
         // Fast Demo Profile Buttons
-        document.getElementById('demoPriya').addEventListener('click', () => {
-            completeLogin('Dr. Priya Nair, MD', 'City Care Medical · Cardiology');
+        document.querySelectorAll('.demo-chip-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const doctor = btn.getAttribute('data-doctor');
+                const clinic = btn.getAttribute('data-clinic');
+                completeLogin(doctor, clinic);
+            });
         });
 
-        document.getElementById('demoMarcus').addEventListener('click', () => {
-            completeLogin('Dr. Marcus Vance, MD', 'St. Jude Regional · Internal Medicine');
-        });
+        // Clear Saved Profile
+        const clearBtn = document.getElementById('btnClearProfile');
+        if (clearBtn) {
+            clearBtn.addEventListener('click', () => {
+                localStorage.removeItem('aura_doctor_profile');
+                const banner = document.getElementById('activeSessionBanner');
+                if (banner) banner.hidden = true;
+                emailEl.value = '';
+                clinicEl.value = '';
+                document.querySelectorAll('.demo-chip-btn').forEach(b => b.classList.remove('is-active'));
+                showToast('Signed out of local practitioner profile.', 'info');
+            });
+        }
 
-        document.getElementById('demoElena').addEventListener('click', () => {
-            completeLogin('Dr. Elena Rostova, MD', 'Metro Health Network · Pediatrics');
-        });
-
-        // Pre-fill if a profile already exists
-        window.addEventListener('load', () => {
+        // Pre-fill & show active session banner if a profile already exists
+        window.addEventListener('DOMContentLoaded', () => {
             const saved = localStorage.getItem('aura_doctor_profile');
             if (saved) {
                 try {
                     const profile = JSON.parse(saved);
                     if (profile.doctorName) {
-                        const emailField = document.getElementById('loginEmail');
-                        if (emailField) emailField.value = profile.doctorName;
+                        emailEl.value = profile.doctorName;
+                        const banner = document.getElementById('activeSessionBanner');
+                        const bannerName = document.getElementById('activeSessionName');
+                        if (banner && bannerName) {
+                            bannerName.textContent = profile.doctorName;
+                            banner.hidden = false;
+                        }
+                        document.querySelectorAll('.demo-chip-btn').forEach(btn => {
+                            if (btn.getAttribute('data-doctor') === profile.doctorName) {
+                                btn.classList.add('is-active');
+                            }
+                        });
                     }
                     if (profile.clinicName) {
-                        const clinicField = document.getElementById('loginClinic');
-                        if (clinicField) clinicField.value = profile.clinicName;
+                        clinicEl.value = profile.clinicName;
                     }
-                } catch (e) { /* ignore */ }
+                } catch (e) { /* ignore corrupt profile */ }
             }
         });
     </script>

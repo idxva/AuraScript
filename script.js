@@ -10,10 +10,21 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
-    let practitionerProfile = {
+    const practitionerProfile = {
         doctorName: 'Dr. Priya Nair, MD',
         clinicName: 'City Care Medical Center'
     };
+
+    function getInitials(name) {
+        const cleaned = (name || '')
+            .replace(/\b(dr|mr|mrs|ms|md|do|mbbs|phd)\b\.?/gi, '')
+            .replace(/[^a-zA-Z\s]/g, ' ')
+            .trim();
+        const parts = cleaned.split(/\s+/).filter(Boolean);
+        if (parts.length === 0) return 'DR';
+        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
 
     if (savedProfile) {
         try {
@@ -28,8 +39,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const headerDr = document.getElementById('headerDoctorName');
             const headerCl = document.getElementById('headerClinicName');
+            const headerAvatar = document.getElementById('headerDoctorAvatar');
             if (headerDr) headerDr.textContent = practitionerProfile.doctorName;
             if (headerCl) headerCl.textContent = practitionerProfile.clinicName;
+            if (headerAvatar) headerAvatar.textContent = getInitials(practitionerProfile.doctorName);
         } catch (err) {
             console.warn('Saved profile is invalid and will be reset:', err);
             localStorage.removeItem('aura_doctor_profile');
@@ -38,11 +51,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // ── Station Metadata (Date & Serial Reference) ───────────
+    // ── Station Metadata (Date, Serial & Connectivity) ───────
     const dateDisplay = document.getElementById('currentDateDisplay');
     if (dateDisplay) {
-        const today = new Date();
-        dateDisplay.textContent = today.toLocaleDateString('en-US', {
+        dateDisplay.textContent = new Date().toLocaleDateString('en-US', {
             weekday: 'short',
             month: 'short',
             day: 'numeric',
@@ -51,43 +63,67 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const rxSerialTag = document.getElementById('rxSerialTag');
-    if (rxSerialTag) {
+    function updateSerialTag() {
+        if (!rxSerialTag) return;
         const randomNum = Math.floor(1000 + Math.random() * 9000);
         rxSerialTag.textContent = `AS-2026-RX${randomNum}`;
     }
+    updateSerialTag();
+
+    const syncStatusPill = document.getElementById('syncStatusPill');
+    function updateConnectivityStatus() {
+        if (!syncStatusPill) return;
+        const isOnline = navigator.onLine;
+        syncStatusPill.classList.toggle('is-offline', !isOnline);
+        syncStatusPill.innerHTML = `<span class="sync-dot" aria-hidden="true"></span>${isOnline ? 'PharmaLink Ready' : 'Offline Fallback'}`;
+    }
+    updateConnectivityStatus();
+    window.addEventListener('online', updateConnectivityStatus);
+    window.addEventListener('offline', updateConnectivityStatus);
 
     // ── DOM References ───────────────────────────────────────
     const prescriptionForm = document.getElementById('prescriptionForm');
     const medList = document.getElementById('medicationList');
     const addMedBtn = document.getElementById('addMedication');
-    const generateBtn = document.getElementById('generatePrescription');
     const modal = document.getElementById('resultModal');
-    const closeBtn = document.getElementById('closeModal') || document.querySelector('.modal-close');
+    const closeBtn = document.getElementById('closeModal');
     const qrcodeDiv = document.getElementById('qrcode');
     const displayOTP = document.getElementById('displayOTP');
     const downloadBtn = document.getElementById('downloadQR');
+    const btnNewPrescription = document.getElementById('btnNewPrescription');
     const medCounterBadge = document.getElementById('medCounterBadge');
     const btnDiscard = document.getElementById('btnDiscardForm');
     const btnCopyOTP = document.getElementById('btnCopyOTP');
+    const notesField = document.getElementById('additionalNotes');
+    const reopenLastTokenBtn = document.getElementById('reopenLastToken');
+    const lastTokenCode = document.getElementById('lastTokenCode');
+    const summaryPatient = document.getElementById('summaryPatient');
+    const summaryMedCount = document.getElementById('summaryMedCount');
+    const summaryDoctor = document.getElementById('summaryDoctor');
 
-    // ── Toast System ─────────────────────────────────────────
+    let lastFocusedBeforeModal = null;
+
+    // ── Toast System (XSS-safe) ──────────────────────────────
     function showToast(message, type = 'info') {
         const region = document.getElementById('toastRegion');
         if (!region) return;
 
         const toast = document.createElement('div');
         toast.className = `toast toast--${type}`;
-        
+
         let iconSvg = '';
         if (type === 'success') {
-            iconSvg = `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+            iconSvg = '<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>';
         } else if (type === 'error') {
-            iconSvg = `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>`;
+            iconSvg = '<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>';
         } else {
-            iconSvg = `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>`;
+            iconSvg = '<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>';
         }
 
-        toast.innerHTML = `${iconSvg}<span>${message}</span>`;
+        toast.innerHTML = iconSvg;
+        const textSpan = document.createElement('span');
+        textSpan.textContent = message;
+        toast.appendChild(textSpan);
         region.appendChild(toast);
 
         setTimeout(() => {
@@ -96,185 +132,305 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 3200);
     }
 
+    // ── Validation Helper ────────────────────────────────────
+    function clearInvalidOnEdit(el) {
+        if (!el) return;
+        const clear = () => el.classList.remove('invalid');
+        el.addEventListener('input', clear);
+        el.addEventListener('change', clear);
+    }
+
+    ['patientName', 'patientAge', 'doctorName', 'clinicName'].forEach(id => {
+        clearInvalidOnEdit(document.getElementById(id));
+    });
+
     // ── Autocomplete Lexicon ──────────────────────────────────
     const commonMedications = [
-        "Amoxicillin", "Amoxicillin/Clavulanate", "Ampicillin", "Azithromycin",
-        "Aspirin", "Atorvastatin", "Amlodipine", "Albuterol", "Alprazolam",
-        "Bupropion", "Ciprofloxacin", "Clarithromycin", "Clopidogrel", "Cetirizine",
-        "Diazepam", "Doxycycline", "Duloxetine", "Escitalopram", "Fluconazole",
-        "Fluticasone", "Furosemide", "Gabapentin", "Hydrochlorothiazide", "Hydrocodone",
-        "Ibuprofen", "Levothyroxine", "Lisinopril", "Loratadine", "Losartan",
-        "Lorazepam", "Meloxicam", "Metformin", "Metoprolol", "Montelukast",
-        "Mupirocin", "Naproxen", "Nystatin", "Omeprazole", "Oxycodone",
-        "Pantoprazole", "Paracetamol", "Prednisone", "Ranitidine", "Rosuvastatin",
-        "Sertraline", "Simvastatin", "Tamsulosin", "Tramadol", "Venlafaxine",
-        "Warfarin", "Zolpidem"
+        'Amoxicillin', 'Amoxicillin/Clavulanate', 'Ampicillin', 'Azithromycin',
+        'Aspirin', 'Atorvastatin', 'Amlodipine', 'Albuterol', 'Alprazolam',
+        'Bupropion', 'Ciprofloxacin', 'Clarithromycin', 'Clopidogrel', 'Cetirizine',
+        'Diazepam', 'Doxycycline', 'Duloxetine', 'Escitalopram', 'Fluconazole',
+        'Fluticasone', 'Furosemide', 'Gabapentin', 'Hydrochlorothiazide', 'Hydrocodone',
+        'Ibuprofen', 'Levothyroxine', 'Lisinopril', 'Loratadine', 'Losartan',
+        'Lorazepam', 'Meloxicam', 'Metformin', 'Metoprolol', 'Montelukast',
+        'Mupirocin', 'Naproxen', 'Nystatin', 'Omeprazole', 'Oxycodone',
+        'Pantoprazole', 'Paracetamol', 'Prednisone', 'Ranitidine', 'Rosuvastatin',
+        'Sertraline', 'Simvastatin', 'Tamsulosin', 'Tramadol', 'Venlafaxine',
+        'Warfarin', 'Zolpidem'
     ];
 
-    // ── Medication List Count & Row Deletion ──────────────────
+    // ── Medication Row Builder & Management ──────────────────
+    function createMedicationRow(namePlaceholder = 'Medication name (e.g. Amoxicillin)', durationPlaceholder = 'e.g. 5 days') {
+        const medItem = document.createElement('div');
+        medItem.className = 'med-item';
+        medItem.innerHTML = `
+            <input
+                type="text"
+                class="med-name"
+                placeholder="${namePlaceholder}"
+                aria-label="Medication name"
+                autocomplete="off"
+                required
+            >
+            <div class="dosage-group">
+                <input
+                    type="number"
+                    class="med-dosage"
+                    placeholder="Amount"
+                    aria-label="Dose amount"
+                    min="0"
+                    step="any"
+                    required
+                >
+                <select class="med-unit" aria-label="Dose unit">
+                    <option value="mg">mg</option>
+                    <option value="ml">ml</option>
+                    <option value="mcg">mcg</option>
+                    <option value="g">g</option>
+                    <option value="IU">IU</option>
+                    <option value="drops">drops</option>
+                </select>
+            </div>
+            <input
+                type="text"
+                class="med-duration"
+                placeholder="${durationPlaceholder}"
+                aria-label="Duration"
+                required
+            >
+            <select class="med-timing" aria-label="Administration timing">
+                <option value="After Food">After Food (Post cibum)</option>
+                <option value="Before Food">Before Food (Ante cibum)</option>
+                <option value="With Meals">With Meals</option>
+                <option value="Empty Stomach">Empty Stomach</option>
+                <option value="At Bedtime">At Bedtime (Hora somni)</option>
+                <option value="As Needed">As Needed (PRN)</option>
+            </select>
+            <button type="button" class="btn-delete-med" aria-label="Remove medication line" title="Remove item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        `;
+
+        wireRowEvents(medItem);
+        return medItem;
+    }
+
     function updateMedicationBadge() {
-        if (!medCounterBadge) return;
+        if (!medCounterBadge || !medList) return;
         const rows = medList.querySelectorAll('.med-item');
         const count = rows.length;
         medCounterBadge.textContent = count === 1 ? '1 item prescribed' : `${count} items prescribed`;
 
-        // Update delete buttons state
         rows.forEach(row => {
             const delBtn = row.querySelector('.btn-delete-med');
             if (delBtn) {
                 delBtn.disabled = count <= 1;
+                delBtn.title = count <= 1 ? 'At least one medication line is required' : 'Remove item';
             }
         });
     }
 
-    function wireRowDelete(row) {
+    function wireRowEvents(row) {
+        const nameInput = row.querySelector('.med-name');
+        const doseInput = row.querySelector('.med-dosage');
+        const durationInput = row.querySelector('.med-duration');
+        clearInvalidOnEdit(nameInput);
+        clearInvalidOnEdit(doseInput);
+        clearInvalidOnEdit(durationInput);
+
+        if (nameInput) setupAutocomplete(nameInput);
+
         const delBtn = row.querySelector('.btn-delete-med');
         if (delBtn) {
-            delBtn.onclick = () => {
+            delBtn.addEventListener('click', () => {
                 const rows = medList.querySelectorAll('.med-item');
                 if (rows.length > 1) {
                     row.remove();
                     updateMedicationBadge();
                     showToast('Medication line removed.', 'info');
-                } else {
-                    // Reset fields instead of removing only row
-                    row.querySelector('.med-name').value = '';
-                    row.querySelector('.med-dosage').value = '';
-                    row.querySelector('.med-duration').value = '';
                 }
-            };
+            });
         }
     }
 
-    // Initialize existing delete buttons
-    document.querySelectorAll('.med-item').forEach(wireRowDelete);
-    updateMedicationBadge();
+    // Initialize initial medication row
+    if (medList) {
+        medList.innerHTML = '';
+        medList.appendChild(createMedicationRow());
+        updateMedicationBadge();
+    }
 
-    // ── Add New Medication Row ───────────────────────────────
-    if (addMedBtn) {
+    if (addMedBtn && medList) {
         addMedBtn.addEventListener('click', () => {
-            const medItem = document.createElement('div');
-            medItem.className = 'med-item';
-            medItem.innerHTML = `
-                <input type="text" class="med-name" placeholder="Medication name (e.g. Metformin)" required autocomplete="off">
-                <div class="dosage-group">
-                    <input type="number" class="med-dosage" placeholder="Amount" min="0" step="any" required>
-                    <select class="med-unit">
-                        <option value="mg">mg</option>
-                        <option value="ml">ml</option>
-                        <option value="mcg">mcg</option>
-                        <option value="g">g</option>
-                        <option value="IU">IU</option>
-                        <option value="drops">drops</option>
-                    </select>
-                </div>
-                <input type="text" class="med-duration" placeholder="e.g. 10 days" required>
-                <select class="med-timing">
-                    <option value="After Food">After Food (Post cibum)</option>
-                    <option value="Before Food">Before Food (Ante cibum)</option>
-                    <option value="With Meals">With Meals</option>
-                    <option value="Empty Stomach">Empty Stomach</option>
-                    <option value="At Bedtime">At Bedtime (Hora somni)</option>
-                    <option value="As Needed">As Needed (PRN)</option>
-                </select>
-                <button type="button" class="btn-delete-med" aria-label="Remove medication line" title="Remove item">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                </button>
-            `;
-            medList.appendChild(medItem);
-            wireRowDelete(medItem);
-            setupAutocomplete(medItem.querySelector('.med-name'));
+            const row = createMedicationRow('Medication name (e.g. Metformin)', 'e.g. 10 days');
+            medList.appendChild(row);
             updateMedicationBadge();
-            medItem.querySelector('.med-name').focus();
+            const input = row.querySelector('.med-name');
+            if (input) input.focus();
         });
     }
 
     // ── Medication Autocomplete ──────────────────────────────
+    function closeAllLists(target) {
+        const lists = Array.from(document.querySelectorAll('.autocomplete-suggestions'));
+        lists.forEach(list => {
+            const ownerInput = list.parentNode ? list.parentNode.querySelector('.med-name') : null;
+            if (target !== list && target !== ownerInput && !list.contains(target)) {
+                if (ownerInput) ownerInput.setAttribute('aria-expanded', 'false');
+                list.remove();
+            }
+        });
+    }
+
     function setupAutocomplete(input) {
         let currentFocus = -1;
+        input.setAttribute('role', 'combobox');
+        input.setAttribute('aria-autocomplete', 'list');
+        input.setAttribute('aria-expanded', 'false');
 
         input.addEventListener('input', function () {
-            const val = this.value;
+            const val = this.value.trim();
             closeAllLists();
-            if (!val) return false;
-
-            const list = document.createElement('div');
-            list.setAttribute('class', 'autocomplete-suggestions');
-            this.parentNode.appendChild(list);
+            currentFocus = -1;
+            if (!val) return;
 
             const matches = commonMedications.filter(med =>
                 med.toLowerCase().includes(val.toLowerCase())
             );
+            if (matches.length === 0) return;
+
+            const list = document.createElement('div');
+            list.className = 'autocomplete-suggestions';
+            list.setAttribute('role', 'listbox');
+            this.parentNode.appendChild(list);
+            this.setAttribute('aria-expanded', 'true');
 
             matches.slice(0, 8).forEach(match => {
                 const item = document.createElement('div');
-                item.setAttribute('class', 'suggestion-item');
-                const index = match.toLowerCase().indexOf(val.toLowerCase());
-                item.innerHTML = `<span>${match.substr(0, index)}<strong>${match.substr(index, val.length)}</strong>${match.substr(index + val.length)}</span><span style="font-size:0.7rem;color:#94a3b8;">Rx Formulary</span>`;
-                item.innerHTML += `<input type='hidden' value="${match}">`;
+                item.className = 'suggestion-item';
+                item.setAttribute('role', 'option');
 
-                item.addEventListener('click', function () {
-                    input.value = this.getElementsByTagName('input')[0].value;
+                const labelSpan = document.createElement('span');
+                const index = match.toLowerCase().indexOf(val.toLowerCase());
+                labelSpan.appendChild(document.createTextNode(match.slice(0, index)));
+                const strong = document.createElement('strong');
+                strong.textContent = match.slice(index, index + val.length);
+                labelSpan.appendChild(strong);
+                labelSpan.appendChild(document.createTextNode(match.slice(index + val.length)));
+
+                const tagSpan = document.createElement('span');
+                tagSpan.style.fontSize = '0.7rem';
+                tagSpan.style.color = '#94a3b8';
+                tagSpan.textContent = 'Rx Formulary';
+
+                item.appendChild(labelSpan);
+                item.appendChild(tagSpan);
+
+                item.addEventListener('click', () => {
+                    input.value = match;
+                    input.classList.remove('invalid');
                     closeAllLists();
+                    const row = input.closest('.med-item');
+                    const doseField = row ? row.querySelector('.med-dosage') : null;
+                    if (doseField) doseField.focus();
                 });
+
                 list.appendChild(item);
             });
         });
 
         input.addEventListener('keydown', function (e) {
-            let x = this.parentNode.querySelector('.autocomplete-suggestions');
-            if (x) x = x.getElementsByTagName('div');
-            if (e.keyCode == 40) { currentFocus++; addActive(x); }
-            else if (e.keyCode == 38) { currentFocus--; addActive(x); }
-            else if (e.keyCode == 13) {
+            const list = this.parentNode.querySelector('.autocomplete-suggestions');
+            if (!list) return;
+            const items = Array.from(list.querySelectorAll('.suggestion-item'));
+            if (items.length === 0) return;
+
+            if (e.key === 'ArrowDown') {
                 e.preventDefault();
-                if (currentFocus > -1 && x) x[currentFocus].click();
+                currentFocus = (currentFocus + 1) % items.length;
+                setActive(items);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                currentFocus = (currentFocus - 1 + items.length) % items.length;
+                setActive(items);
+            } else if (e.key === 'Enter' && currentFocus > -1) {
+                e.preventDefault();
+                items[currentFocus].click();
+            } else if (e.key === 'Escape') {
+                closeAllLists();
             }
         });
 
-        function addActive(x) {
-            if (!x) return false;
-            removeActive(x);
-            if (currentFocus >= x.length) currentFocus = 0;
-            if (currentFocus < 0) currentFocus = x.length - 1;
-            x[currentFocus].classList.add('active');
-        }
-
-        function removeActive(x) {
-            for (let i = 0; i < x.length; i++) x[i].classList.remove('active');
-        }
-    }
-
-    function closeAllLists(elmnt) {
-        const x = document.getElementsByClassName('autocomplete-suggestions');
-        for (let i = 0; i < x.length; i++) {
-            if (elmnt != x[i] && elmnt != document.querySelector('.med-name')) {
-                x[i].parentNode.removeChild(x[i]);
-            }
+        function setActive(items) {
+            items.forEach((el, idx) => {
+                const isActive = idx === currentFocus;
+                el.classList.toggle('active', isActive);
+                if (isActive) el.scrollIntoView({ block: 'nearest' });
+            });
         }
     }
 
     document.addEventListener('click', e => closeAllLists(e.target));
-    document.querySelectorAll('.med-name').forEach(setupAutocomplete);
 
-    // ── Quick Directives Insert ──────────────────────────────
-    document.querySelectorAll('.quick-tag-btn').forEach(btn => {
+    // ── Quick Directives Toggle & Sync ───────────────────────
+    const quickTagButtons = Array.from(document.querySelectorAll('.quick-tag-btn'));
+
+    function syncQuickTagStates() {
+        if (!notesField) return;
+        const text = notesField.value;
+        quickTagButtons.forEach(btn => {
+            const tag = btn.getAttribute('data-tag') || '';
+            const active = tag.length > 0 && text.includes(tag);
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+    }
+
+    quickTagButtons.forEach(btn => {
         btn.addEventListener('click', () => {
             const tag = btn.getAttribute('data-tag');
-            const notesField = document.getElementById('additionalNotes');
             if (!notesField || !tag) return;
             const current = notesField.value.trim();
-            if (!current) {
-                notesField.value = tag;
-            } else if (!current.includes(tag)) {
-                notesField.value = `${current} ${tag}`;
+
+            if (current.includes(tag)) {
+                notesField.value = current
+                    .replace(tag, '')
+                    .replace(/\s{2,}/g, ' ')
+                    .trim();
+            } else {
+                notesField.value = current ? `${current} ${tag}` : tag;
             }
+            syncQuickTagStates();
             notesField.focus();
         });
     });
+
+    if (notesField) {
+        notesField.addEventListener('input', syncQuickTagStates);
+    }
+
+    // ── Modal Open / Close Management ────────────────────────
+    function openModal() {
+        if (!modal) return;
+        lastFocusedBeforeModal = document.activeElement;
+        modal.hidden = false;
+        modal.classList.add('is-open');
+        modal.style.display = 'flex';
+        if (closeBtn) closeBtn.focus();
+    }
+
+    function closeModal() {
+        if (!modal) return;
+        modal.classList.remove('is-open');
+        modal.style.display = 'none';
+        modal.hidden = true;
+        if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') {
+            lastFocusedBeforeModal.focus();
+        }
+    }
 
     // ── Generate Prescription Flow ───────────────────────────
     function handleGeneratePrescription(e) {
@@ -282,13 +438,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const patientNameEl = document.getElementById('patientName');
         const patientAgeEl = document.getElementById('patientAge');
+        const patientGenderEl = document.getElementById('patientGender');
         const doctorNameEl = document.getElementById('doctorName');
         const clinicNameEl = document.getElementById('clinicName');
 
         const patientData = {
             name: patientNameEl ? patientNameEl.value.trim() : '',
             age: patientAgeEl ? patientAgeEl.value.trim() : '',
-            gender: document.getElementById('patientGender') ? document.getElementById('patientGender').value : ''
+            gender: patientGenderEl ? patientGenderEl.value : ''
         };
 
         const doctorData = {
@@ -296,7 +453,29 @@ document.addEventListener('DOMContentLoaded', () => {
             clinic: clinicNameEl ? clinicNameEl.value.trim() : ''
         };
 
+        // Clinical Validation
+        if (!patientData.name) {
+            if (patientNameEl) {
+                patientNameEl.classList.add('invalid');
+                patientNameEl.focus();
+            }
+            showToast('Please enter the patient full name.', 'error');
+            return;
+        }
+
+        const ageNum = Number(patientData.age);
+        if (!patientData.age || Number.isNaN(ageNum) || ageNum < 0 || ageNum > 130) {
+            if (patientAgeEl) {
+                patientAgeEl.classList.add('invalid');
+                patientAgeEl.focus();
+            }
+            showToast('Please enter a valid patient age (0–130).', 'error');
+            return;
+        }
+
         const medications = [];
+        let firstEmptyNameInput = null;
+
         document.querySelectorAll('.med-item').forEach(item => {
             const nameInput = item.querySelector('.med-name');
             const doseInput = item.querySelector('.med-dosage');
@@ -312,57 +491,62 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (name) {
                 medications.push({
-                    name: name,
+                    name,
                     dosage: dose ? `${dose} ${unit}` : '',
-                    duration: duration,
-                    timing: timing
+                    duration,
+                    timing
                 });
+            } else if (!firstEmptyNameInput) {
+                firstEmptyNameInput = nameInput;
             }
         });
 
-        // Clinical Validation
-        if (!patientData.name) {
-            showToast('Please enter the patient full name.', 'error');
-            if (patientNameEl) patientNameEl.focus();
-            return;
-        }
-
-        if (!patientData.age) {
-            showToast('Please enter the patient age.', 'error');
-            if (patientAgeEl) patientAgeEl.focus();
-            return;
-        }
-
         if (medications.length === 0) {
+            if (firstEmptyNameInput) {
+                firstEmptyNameInput.classList.add('invalid');
+                firstEmptyNameInput.focus();
+            }
             showToast('Please add at least one medication order.', 'error');
             return;
         }
 
         if (!doctorData.name) {
+            if (doctorNameEl) {
+                doctorNameEl.classList.add('invalid');
+                doctorNameEl.focus();
+            }
             showToast('Please enter the attending practitioner name.', 'error');
-            if (doctorNameEl) doctorNameEl.focus();
             return;
         }
 
+        if (!doctorData.clinic) {
+            if (clinicNameEl) {
+                clinicNameEl.classList.add('invalid');
+                clinicNameEl.focus();
+            }
+            showToast('Please enter the clinic or hospital facility.', 'error');
+            return;
+        }
+
+        // Sync active profile display if edited on form
+        practitionerProfile.doctorName = doctorData.name;
+        practitionerProfile.clinicName = doctorData.clinic;
+
         const fullData = {
             patient: patientData,
-            medications: medications,
+            medications,
             doctor: doctorData,
-            notes: document.getElementById('additionalNotes') ? document.getElementById('additionalNotes').value : '',
+            notes: notesField ? notesField.value.trim() : '',
             timestamp: new Date().toLocaleString()
         };
 
-        // Generate 5-character OTP
+        // Generate 5-character OTP & encrypt payload client-side
         const otp = generateOTP(5);
-        const secretKey = "AuraScript_Secret_Key";
-
-        // Client-side AES encryption
+        const secretKey = 'AuraScript_Secret_Key';
         const encryptedData = CryptoJS.AES.encrypt(JSON.stringify(fullData), secretKey).toString();
 
-        // Local storage cache
         localStorage.setItem(`aura_${otp}`, encryptedData);
 
-        // Remote save to companion API
         fetch(`${API_BASE_URL}/api/save`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -371,12 +555,21 @@ document.addEventListener('DOMContentLoaded', () => {
             console.warn('Remote save failed (operating in offline fallback mode):', err);
         });
 
-        // Display Modal
-        if (displayOTP) displayOTP.textContent = otp;
-        if (modal) {
-            modal.classList.add('is-open');
-            modal.style.display = 'flex';
+        // Update Modal Summary & Token
+        if (summaryPatient) {
+            const ageSex = [patientData.age ? `${patientData.age}y` : '', patientData.gender].filter(Boolean).join(' · ');
+            summaryPatient.textContent = ageSex ? `${patientData.name} (${ageSex})` : patientData.name;
         }
+        if (summaryMedCount) {
+            summaryMedCount.textContent = medications.length === 1 ? '1 medication' : `${medications.length} medications`;
+        }
+        if (summaryDoctor) {
+            summaryDoctor.textContent = doctorData.name;
+        }
+
+        if (displayOTP) displayOTP.textContent = otp;
+        if (lastTokenCode) lastTokenCode.textContent = otp;
+        if (reopenLastTokenBtn) reopenLastTokenBtn.hidden = false;
 
         // Render High-Contrast QR Code
         if (qrcodeDiv) {
@@ -391,64 +584,37 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
+        openModal();
         showToast('Prescription encrypted & issued.', 'success');
     }
 
     if (prescriptionForm) {
         prescriptionForm.addEventListener('submit', handleGeneratePrescription);
     }
-    if (generateBtn) {
-        generateBtn.addEventListener('click', handleGeneratePrescription);
+
+    if (reopenLastTokenBtn) {
+        reopenLastTokenBtn.addEventListener('click', openModal);
     }
 
     // ── Reset Form ───────────────────────────────────────────
     function resetForm() {
-        document.getElementById('patientName').value = '';
-        document.getElementById('patientAge').value = '';
-        document.getElementById('patientGender').value = '';
+        ['patientName', 'patientAge', 'patientGender'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.value = '';
+                el.classList.remove('invalid');
+            }
+        });
 
-        medList.innerHTML = `
-            <div class="med-item">
-                <input type="text" class="med-name" placeholder="Medication name (e.g. Amoxicillin)" required autocomplete="off">
-                <div class="dosage-group">
-                    <input type="number" class="med-dosage" placeholder="Amount" min="0" step="any" required>
-                    <select class="med-unit">
-                        <option value="mg">mg</option>
-                        <option value="ml">ml</option>
-                        <option value="mcg">mcg</option>
-                        <option value="g">g</option>
-                        <option value="IU">IU</option>
-                        <option value="drops">drops</option>
-                    </select>
-                </div>
-                <input type="text" class="med-duration" placeholder="e.g. 5 days" required>
-                <select class="med-timing">
-                    <option value="After Food">After Food (Post cibum)</option>
-                    <option value="Before Food">Before Food (Ante cibum)</option>
-                    <option value="With Meals">With Meals</option>
-                    <option value="Empty Stomach">Empty Stomach</option>
-                    <option value="At Bedtime">At Bedtime (Hora somni)</option>
-                    <option value="As Needed">As Needed (PRN)</option>
-                </select>
-                <button type="button" class="btn-delete-med" aria-label="Remove medication line" title="Remove item">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                </button>
-            </div>
-        `;
-        const initialRow = medList.querySelector('.med-item');
-        wireRowDelete(initialRow);
-        setupAutocomplete(initialRow.querySelector('.med-name'));
-        updateMedicationBadge();
+        if (medList) {
+            medList.innerHTML = '';
+            medList.appendChild(createMedicationRow());
+            updateMedicationBadge();
+        }
 
-        const notes = document.getElementById('additionalNotes');
-        if (notes) notes.value = '';
-
-        // Generate a new reference tag
-        const randomNum = Math.floor(1000 + Math.random() * 9000);
-        if (rxSerialTag) rxSerialTag.textContent = `AS-2026-RX${randomNum}`;
+        if (notesField) notesField.value = '';
+        syncQuickTagStates();
+        updateSerialTag();
     }
 
     if (btnDiscard) {
@@ -458,40 +624,66 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    if (btnNewPrescription) {
+        btnNewPrescription.addEventListener('click', () => {
+            closeModal();
+            resetForm();
+            const patientNameEl = document.getElementById('patientName');
+            if (patientNameEl) patientNameEl.focus();
+            showToast('Ready for new prescription order.', 'info');
+        });
+    }
+
     // ── Copy OTP Helper ──────────────────────────────────────
     if (btnCopyOTP) {
         btnCopyOTP.addEventListener('click', () => {
             const otp = displayOTP ? displayOTP.textContent.trim() : '';
             if (otp && otp !== '-----') {
-                navigator.clipboard.writeText(otp).then(() => {
-                    showToast(`Access code ${otp} copied to clipboard`, 'success');
-                }).catch(() => {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(otp).then(() => {
+                        showToast(`Access code ${otp} copied to clipboard`, 'success');
+                    }).catch(() => {
+                        showToast(`Access code: ${otp}`, 'info');
+                    });
+                } else {
                     showToast(`Access code: ${otp}`, 'info');
-                });
+                }
             }
         });
     }
 
     // ── Modal Dismissal ──────────────────────────────────────
-    function closeModal() {
-        if (!modal) return;
-        modal.classList.remove('is-open');
-        modal.style.display = 'none';
-        resetForm();
-    }
-
-    if (closeBtn) closeBtn.onclick = closeModal;
-    window.onclick = (event) => {
-        if (event.target == modal) closeModal();
-    };
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    window.addEventListener('click', (event) => {
+        if (event.target === modal) closeModal();
+    });
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && modal && modal.style.display === 'flex') {
+        if (event.key === 'Escape' && modal && modal.classList.contains('is-open')) {
             closeModal();
         }
     });
 
     // ── Downloadable Official Prescription Voucher Card ──────
-    // Generates a clean, authoritative clinical voucher (NO purple party gradients or sparkles)
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+        if (typeof ctx.roundRect === 'function') {
+            ctx.beginPath();
+            ctx.roundRect(x, y, w, h, r);
+            return;
+        }
+        const radius = Array.isArray(r) ? r[0] : r;
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + w - radius, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+        ctx.lineTo(x + w, y + h - radius);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+        ctx.lineTo(x + radius, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+    }
+
     if (downloadBtn) {
         downloadBtn.addEventListener('click', () => {
             const otp = displayOTP ? displayOTP.textContent.trim() : '';
@@ -513,19 +705,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Card background & clinical border
             ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.roundRect(0, 0, cardW, cardH, 12);
+            drawRoundedRect(ctx, 0, 0, cardW, cardH, 12);
             ctx.fill();
 
-            // Card border
             ctx.strokeStyle = '#cbd5e1';
             ctx.lineWidth = 1.5;
             ctx.stroke();
 
             // Clinical Header Banner
             ctx.fillStyle = '#0f766e';
-            ctx.beginPath();
-            ctx.roundRect(0, 0, cardW, 80, [12, 12, 0, 0]);
+            drawRoundedRect(ctx, 0, 0, cardW, 80, [12, 12, 0, 0]);
             ctx.fill();
 
             // Header Typography
@@ -538,9 +727,8 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.fillStyle = '#ccfbf1';
             ctx.fillText('Official Digital Pharmacy Dispensing Voucher', 24, 52);
 
-            // Attending Physician / Facility subtitle
             ctx.font = '10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
             ctx.fillText(`Issued by: ${practitionerProfile.doctorName}`, 24, 68);
 
             // Document security strip
@@ -570,8 +758,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.fillStyle = '#ffffff';
             ctx.strokeStyle = '#e2e8f0';
             ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.roundRect(qrX, qrY, qrBoxSize, qrBoxSize, 8);
+            drawRoundedRect(ctx, qrX, qrY, qrBoxSize, qrBoxSize, 8);
             ctx.fill();
             ctx.stroke();
 
@@ -582,8 +769,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.fillStyle = '#f0fdfa';
             ctx.strokeStyle = '#0d9488';
             ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.roundRect(24, otpBoxY, cardW - 48, 64, 8);
+            drawRoundedRect(ctx, 24, otpBoxY, cardW - 48, 64, 8);
             ctx.fill();
             ctx.stroke();
 
@@ -604,7 +790,6 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.fillStyle = '#94a3b8';
             ctx.fillText('Valid for licensed pharmacist decryption only · HIPAA Compliant Protocol', cardW / 2, cardH - 12);
 
-            // Trigger Download
             const url = offscreen.toDataURL('image/png');
             const link = document.createElement('a');
             link.href = url;
@@ -642,9 +827,11 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ── PWA Service Worker Registration ──────────────────────────
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js', { scope: '/AuraScript/' })
-            .catch(err => console.warn('ServiceWorker registration failed:', err));
+        if (window.location.pathname.startsWith('/AuraScript/')) {
+            navigator.serviceWorker.register('sw.js', { scope: '/AuraScript/' })
+                .catch(err => console.warn('ServiceWorker registration failed:', err));
+        }
     });
 }
