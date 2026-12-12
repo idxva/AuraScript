@@ -118,42 +118,7 @@
                     <p class="auth-subtitle">Select a clinical profile or enter your practice credentials to launch the prescribing workstation.</p>
                 </header>
 
-                <!-- Fast Demo Profiles for Clinical Testing -->
-                <section class="demo-physicians-section" aria-label="Quick Clinical Select">
-                    <div class="demo-title">
-                        <span>Quick Clinical Select (Demo)</span>
-                        <span class="demo-tag">1-Click</span>
-                    </div>
-                    <div class="demo-chips">
-                        <button type="button" class="demo-chip-btn" id="demoPriya" data-doctor="Dr. Priya Nair, MD" data-clinic="City Care Medical · Cardiology">
-                            <span class="demo-chip-main">
-                                <strong>Dr. Priya Nair, MD</strong>
-                                <span class="demo-chip-role">City Care Medical · Cardiology</span>
-                            </span>
-                            <svg class="demo-chip-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <polyline points="9 18 15 12 9 6"></polyline>
-                            </svg>
-                        </button>
-                        <button type="button" class="demo-chip-btn" id="demoMarcus" data-doctor="Dr. Marcus Vance, MD" data-clinic="St. Jude Regional · Internal Medicine">
-                            <span class="demo-chip-main">
-                                <strong>Dr. Marcus Vance, MD</strong>
-                                <span class="demo-chip-role">St. Jude Regional · Internal Med</span>
-                            </span>
-                            <svg class="demo-chip-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <polyline points="9 18 15 12 9 6"></polyline>
-                            </svg>
-                        </button>
-                        <button type="button" class="demo-chip-btn" id="demoElena" data-doctor="Dr. Elena Rostova, MD" data-clinic="Metro Health Network · Pediatrics">
-                            <span class="demo-chip-main">
-                                <strong>Dr. Elena Rostova, MD</strong>
-                                <span class="demo-chip-role">Metro Health · Pediatrics</span>
-                            </span>
-                            <svg class="demo-chip-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <polyline points="9 18 15 12 9 6"></polyline>
-                            </svg>
-                        </button>
-                    </div>
-                </section>
+                
 
                 <div class="auth-divider">
                     <span>Or Enter Practice Credentials</span>
@@ -169,7 +134,6 @@
                             type="text"
                             id="loginEmail"
                             name="email"
-                            placeholder="e.g. Dr. Priya Nair or priya.nair@clinic.org"
                             autocomplete="username"
                             required
                         >
@@ -183,7 +147,6 @@
                             type="text"
                             id="loginClinic"
                             name="clinic"
-                            placeholder="e.g. City Care Medical Center"
                             autocomplete="organization"
                             required
                         >
@@ -198,7 +161,6 @@
                             type="password"
                             id="loginPassword"
                             name="password"
-                            placeholder="Optional local workstation PIN"
                             autocomplete="current-password"
                         >
                     </div>
@@ -223,10 +185,7 @@
                     AES-256 Local Encrypted
                 </span>
                 <span class="auth-compliance-item">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                    PharmaLink Ready
+
                 </span>
             </footer>
 
