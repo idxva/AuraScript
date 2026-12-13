@@ -26,6 +26,21 @@ document.addEventListener('DOMContentLoaded', () => {
         return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
     }
 
+    function syncPractitionerDisplay(doctorName, clinicName) {
+        const safeDoctor = (doctorName || '').trim() || 'Practitioner';
+        const safeClinic = (clinicName || '').trim() || 'Clinic / Practice';
+
+        const headerDr = document.getElementById('headerDoctorName');
+        const headerCl = document.getElementById('headerClinicName');
+        const headerAvatar = document.getElementById('headerDoctorAvatar');
+        const rxSheetHeading = document.getElementById('rxSheetClinicHeading');
+
+        if (headerDr) headerDr.textContent = safeDoctor;
+        if (headerCl) headerCl.textContent = safeClinic;
+        if (headerAvatar) headerAvatar.textContent = getInitials(safeDoctor);
+        if (rxSheetHeading) rxSheetHeading.textContent = safeClinic;
+    }
+
     if (savedProfile) {
         try {
             const profile = JSON.parse(savedProfile);
@@ -37,18 +52,26 @@ document.addEventListener('DOMContentLoaded', () => {
             if (drInput) drInput.value = practitionerProfile.doctorName;
             if (clInput) clInput.value = practitionerProfile.clinicName;
 
-            const headerDr = document.getElementById('headerDoctorName');
-            const headerCl = document.getElementById('headerClinicName');
-            const headerAvatar = document.getElementById('headerDoctorAvatar');
-            if (headerDr) headerDr.textContent = practitionerProfile.doctorName;
-            if (headerCl) headerCl.textContent = practitionerProfile.clinicName;
-            if (headerAvatar) headerAvatar.textContent = getInitials(practitionerProfile.doctorName);
+            syncPractitionerDisplay(practitionerProfile.doctorName, practitionerProfile.clinicName);
         } catch (err) {
             console.warn('Saved profile is invalid and will be reset:', err);
             localStorage.removeItem('aura_doctor_profile');
             window.location.href = 'login.html';
             return;
         }
+    }
+
+    const drField = document.getElementById('doctorName');
+    const clField = document.getElementById('clinicName');
+    if (drField) {
+        drField.addEventListener('input', () => {
+            syncPractitionerDisplay(drField.value, clField ? clField.value : practitionerProfile.clinicName);
+        });
+    }
+    if (clField) {
+        clField.addEventListener('input', () => {
+            syncPractitionerDisplay(drField ? drField.value : practitionerProfile.doctorName, clField.value);
+        });
     }
 
     // ── Station Metadata (Date, Serial & Connectivity) ───────
@@ -75,7 +98,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!syncStatusPill) return;
         const isOnline = navigator.onLine;
         syncStatusPill.classList.toggle('is-offline', !isOnline);
-        syncStatusPill.innerHTML = `<span class="sync-dot" aria-hidden="true"></span>${isOnline ? 'PharmaLink Ready' : 'Offline Fallback'}`;
+        syncStatusPill.innerHTML = `<span class="sync-dot" aria-hidden="true"></span>${isOnline ? 'System Online' : 'Offline Fallback'}`;
     }
     updateConnectivityStatus();
     window.addEventListener('online', updateConnectivityStatus);
@@ -531,6 +554,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Sync active profile display if edited on form
         practitionerProfile.doctorName = doctorData.name;
         practitionerProfile.clinicName = doctorData.clinic;
+        syncPractitionerDisplay(doctorData.name, doctorData.clinic);
 
         const fullData = {
             patient: patientData,
