@@ -138,4 +138,4 @@ This project is licensed under the MIT License.
 
 ---
 
-<p align="center">Built by <a href="https://github.com/idxva">idxva</a></p>
+<p align="center">Built by <a href="https://github.com/idxva">idxva</a></p> 🤍
