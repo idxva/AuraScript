@@ -117,11 +117,7 @@ body {
     align-items: center;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    /* Subtle medical engineering grid */
-    background-image: 
-        linear-gradient(to right, rgb(72, 255, 0) 1px, transparent 1px),
-        linear-gradient(to bottom, rgb(255, 0, 0) 1px, transparent 1px);
-    background-size: 32px 32px;
+
 }
 
 :focus-visible {
@@ -1362,16 +1358,7 @@ body.login-body {
     overflow: hidden;
 }
 
-.auth-showcase::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-image:
-        linear-gradient(to right, rgb(77, 235, 3) 1px, transparent 1px),
-        linear-gradient(to bottom, rgb(238, 9, 9) 1px, transparent 1px);
-    background-size: 36px 36px;
-    pointer-events: none;
-}
+
 
 .showcase-top,
 .showcase-hero,
