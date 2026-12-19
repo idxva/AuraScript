@@ -86,12 +86,69 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const rxSerialTag = document.getElementById('rxSerialTag');
+    const rxRefContainer = rxSerialTag ? rxSerialTag.closest('.rx-reference-tag') : null;
+    const RX_SEQ_KEY = 'aura_rx_sequence';
+    let currentRefIssued = false;
+    let lastIssuedDocRef = '';
+
+    function getNextSequenceNumber() {
+        const stored = parseInt(localStorage.getItem(RX_SEQ_KEY) || '1', 10);
+        return Number.isFinite(stored) && stored > 0 ? stored : 1;
+    }
+
+    function formatDocumentRef(seq) {
+        const year = new Date().getFullYear();
+        const padded = String(seq).padStart(4, '0');
+        return `AS-${year}-RX${padded}`;
+    }
+
     function updateSerialTag() {
         if (!rxSerialTag) return;
-        const randomNum = Math.floor(1000 + Math.random() * 9000);
-        rxSerialTag.textContent = `AS-2026-RX${randomNum}`;
+        const seq = getNextSequenceNumber();
+        rxSerialTag.textContent = formatDocumentRef(seq);
+        currentRefIssued = false;
     }
+
+    function commitIssuedSerialTag() {
+        const currentSeq = getNextSequenceNumber();
+        const issuedRef = rxSerialTag ? rxSerialTag.textContent.trim() : formatDocumentRef(currentSeq);
+        localStorage.setItem(RX_SEQ_KEY, String(currentSeq + 1));
+        currentRefIssued = true;
+        lastIssuedDocRef = issuedRef;
+        return issuedRef;
+    }
+
     updateSerialTag();
+
+    if (rxRefContainer && rxSerialTag) {
+        rxRefContainer.style.cursor = 'pointer';
+        rxRefContainer.setAttribute('role', 'button');
+        rxRefContainer.setAttribute('tabindex', '0');
+        rxRefContainer.setAttribute('title', 'Click to copy Document Reference');
+        rxRefContainer.setAttribute('aria-label', 'Copy document reference');
+
+        const copyDocRef = () => {
+            const refCode = rxSerialTag.textContent.trim();
+            if (!refCode) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(refCode).then(() => {
+                    showToast(`Document Ref ${refCode} copied to clipboard.`, 'success');
+                }).catch(() => {
+                    showToast(`Document Ref: ${refCode}`, 'info');
+                });
+            } else {
+                showToast(`Document Ref: ${refCode}`, 'info');
+            }
+        };
+
+        rxRefContainer.addEventListener('click', copyDocRef);
+        rxRefContainer.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                copyDocRef();
+            }
+        });
+    }
 
     const syncStatusPill = document.getElementById('syncStatusPill');
     function updateConnectivityStatus() {
@@ -556,7 +613,14 @@ document.addEventListener('DOMContentLoaded', () => {
         practitionerProfile.clinicName = doctorData.clinic;
         syncPractitionerDisplay(doctorData.name, doctorData.clinic);
 
+        // Ensure a fresh sequential Document Ref if the previous one was already issued
+        if (currentRefIssued) {
+            updateSerialTag();
+        }
+        const documentRef = commitIssuedSerialTag();
+
         const fullData = {
+            documentRef,
             patient: patientData,
             medications,
             doctor: doctorData,
@@ -638,7 +702,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (notesField) notesField.value = '';
         syncQuickTagStates();
-        updateSerialTag();
+        if (currentRefIssued) {
+            updateSerialTag();
+        }
     }
 
     if (btnDiscard) {
@@ -768,9 +834,10 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.font = '10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
             ctx.textAlign = 'left';
             const dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-            ctx.fillText(`DATE: ${dateStr}`, 24, 100);
+            const refLabel = lastIssuedDocRef || (rxSerialTag ? rxSerialTag.textContent.trim() : '');
+            ctx.fillText(refLabel ? `${refLabel} · ${dateStr}` : `DATE: ${dateStr}`, 24, 100);
             ctx.textAlign = 'right';
-            ctx.fillText('SECURITY: AES-256 ENCRYPTED', cardW - 24, 100);
+            ctx.fillText('AES-256 ENCRYPTED', cardW - 24, 100);
 
             // QR Code centered frame
             const qrSize = 180;
