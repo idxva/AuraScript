@@ -1,5 +1,5 @@
 // AuraScript Clinical E-Prescribing Engine
-// Public API location; secrets remain server-side.ahhaha
+// Public API location; secrets remain server-side.D21
 const API_BASE_URL = window.AURA_API_BASE_URL || 'https://pharmalink-api.onrender.com';
 
 document.addEventListener('DOMContentLoaded', () => {
