@@ -240,7 +240,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
 
     // ── Medication Row Builder & Management ──────────────────
-    function createMedicationRow(namePlaceholder = 'Medication name (e.g. Amoxicillin)', durationPlaceholder = 'e.g. 5 days') {
+    function createMedicationRow(namePlaceholder = 'Medication name', durationPlaceholder = 'Eg. 5 days') {
         const medItem = document.createElement('div');
         medItem.className = 'med-item';
         medItem.innerHTML = `
@@ -256,7 +256,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <input
                     type="number"
                     class="med-dosage"
-                    placeholder="Amount"
+                    placeholder="Dosage"
                     aria-label="Dose amount"
                     min="0"
                     step="any"
@@ -268,7 +268,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <option value="mcg">mcg</option>
                     <option value="g">g</option>
                     <option value="IU">IU</option>
-                    <option value="drops">drops</option>
+                    <option value="droppp">drops</option>
                 </select>
             </div>
             <input
