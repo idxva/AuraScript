@@ -193,11 +193,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let iconSvg = '';
         if (type === 'success') {
-            iconSvg = '<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+            iconSvg = '<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="green" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>';
         } else if (type === 'error') {
-            iconSvg = '<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>';
+                        iconSvg = `<svg class="toast-icon" viewBox="0 0 100 100">
+  <path d="M25 25L75 75M75 25L25 75" fill="none" stroke="#e53935" stroke-width="10" stroke-linecap="round"/>
+</svg>`;
         } else {
-            iconSvg = '<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>';
+            iconSvg = `<svg class="toast-icon" viewBox="0 0 100 100">
+  <path d="M25 25L75 75M75 25L25 75" fill="none" stroke="#e53935" stroke-width="10" stroke-linecap="round"/>
+</svg>`;
         }
 
         toast.innerHTML = iconSvg;
