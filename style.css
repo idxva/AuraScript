@@ -28,7 +28,7 @@
     --teal-100: #e0e7ff;
     --teal-200: #c7d2fe;
     --teal-500: #6366f1;
-    --teal-600: #4f46e5;  /* your requested #4F46E5 */
+    --teal-600: #4f46e5;  /* Changed to  #4F46E5 */ 
     --teal-700: #4338ca;
     --teal-800: #3730a3;
     --teal-900: #312e81;
@@ -1328,7 +1328,7 @@ textarea {
 }
 
 /* ─────────────────────────────────────────────────────────────
-   PHYSICIAN AUTHENTICATION & FULL-VIEWPORT LOGIN EXPERIENCE
+   ---------------LOGIN------------------------------
    ───────────────────────────────────────────────────────────── */
 body.login-body {
     display: block;
@@ -1347,18 +1347,96 @@ body.login-body {
 /* Left Panel: Clinical Showcase */
 .auth-showcase {
     position: relative;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     padding: clamp(24px, 3.5vh, 48px) clamp(28px, 4.5vw, 56px);
     color: #ffffff;
-    background:
-        radial-gradient(circle at 12% 14%, rgba(212, 45, 204, 0.16) 0%, transparent 45%),
-        radial-gradient(circle at 88% 85%, rgba(20, 184, 166, 0.14) 0%, transparent 50%),
-        linear-gradient(155deg, #0b3f3c 0%, var(--teal-900) 48%, #072927 100%);
+    background: linear-gradient(
+        155deg,
+        #16143f 0%,
+        #4f46e5 45%,
+        #713b85 75%,
+        #15084b 100%
+    );
     overflow: hidden;
 }
+.auth-showcase {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: clamp(24px, 3.5vh, 48px) clamp(28px, 4.5vw, 56px);
+    color: #ffffff;
+    overflow: hidden;
 
+    background:
+        radial-gradient(ellipse at 15% 20%, #312e8155, transparent 45%),
+        radial-gradient(ellipse at 85% 75%, #4f46e544, transparent 40%),
+        radial-gradient(ellipse at 60% 95%, #0d948833, transparent 35%),
+        linear-gradient(155deg, #080b19, #11132d 55%, #080b1c);
+}
+
+/* Small stars */
+.auth-showcase::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+
+    background-image:
+        radial-gradient(1px 1px at 12px 18px, #ffffffcc 90%, transparent),
+        radial-gradient(1px 1px at 55px 42px, #c4b5fd 90%, transparent),
+        radial-gradient(1px 1px at 94px 76px, #ffffff99 90%, transparent),
+        radial-gradient(1.5px 1.5px at 140px 30px, #a5b4fc 90%, transparent);
+
+    background-size: 173px 137px;
+    animation: twinkle 5s ease-in-out infinite alternate;
+}
+
+/* Brighter stars */
+.auth-showcase::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+
+    background-image:
+        radial-gradient(2px 2px at 25px 50px, #ffffff, transparent),
+        radial-gradient(3px 3px at 110px 90px, #c4b5fd, transparent),
+        radial-gradient(5px 5px at 185px 35px, #818cf880, transparent);
+
+    background-size: 257px 211px;
+    animation: twinkle 8s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes twinkle {
+    0%, 100% { opacity: 0.45; }
+    50% { opacity: 1; }
+}
+
+/* Readable text */
+.auth-showcase h1,
+.auth-showcase h2 {
+    color: #ffffff;
+    text-shadow: 0 0 24px #818cf844;
+}
+
+.auth-showcase p {
+    color: #cbd5e1;
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+    .auth-showcase::before,
+    .auth-showcase::after {
+        animation: none;
+    }
+}
 
 
 .showcase-top,
@@ -1378,7 +1456,6 @@ body.login-body {
     width: 42px;
     height: 42px;
     border-radius: var(--r-md);
-    background: rgba(255, 255, 255, 0.12);
     border: 1px solid rgba(255, 255, 255, 0.22);
     color: #ffffff;
     display: inline-flex;
@@ -1471,7 +1548,7 @@ body.login-body {
     width: 34px;
     height: 34px;
     border-radius: var(--r-md);
-   color: #99f6e4;
+   color: #ffffff;
     display: inline-flex;
     align-items: center;
     justify-content: center;
