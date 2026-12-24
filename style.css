@@ -52,7 +52,7 @@
     --error-main: #dc2626;
 
     /* Surfaces */
-    --surface-bg: #f8fafc;
+    --surface-bg: rgb(19, 3, 3);    /* backgrouds */
     --surface-card: #ffffff;
     --surface-muted: #f1f5f9;
     --surface-subtle: #f8fafc;
@@ -420,8 +420,6 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: var(--teal-50);
-    border: 1px solid var(--teal-200);
     border-radius: var(--r-md);
     flex-shrink: 0;
 }
